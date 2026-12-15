@@ -1,24 +1,67 @@
-import { NextResponse } from "next/server";
-import dbConnect from "@/lib/db";
-import Workspace from "@/models/Workspace";
 
-export async function GET() {
+import { NextResponse } from "next/server";
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+async function proxyRequest(
+    request: Request,
+    method: "GET" | "POST"
+) {
     try {
-        await dbConnect();
-        const workspaces = await Workspace.find({}).limit(10);
-        return NextResponse.json({ success: true, data: workspaces });
+        if (!API_URL) {
+            return NextResponse.json(
+                { success: false, message: "Backend API URL is missing." },
+                { status: 500 }
+            );
+        }
+
+        const headers: HeadersInit = {
+            "Content-Type": "application/json",
+        };
+
+        const authorization = request.headers.get("authorization");
+
+        if (authorization) {
+            headers["Authorization"] = authorization;
+        }
+
+        const options: RequestInit = {
+            method,
+            headers,
+            cache: "no-store",
+        };
+
+        if (method === "POST") {
+            options.body = await request.text();
+        }
+
+        const response = await fetch(
+            `${API_URL.replace(/\/$/, "")}/workspaces`,
+            options
+        );
+
+        const data = await response.json();
+
+        return NextResponse.json(data, {
+            status: response.status,
+        });
     } catch (error) {
-        return NextResponse.json({ success: false, error: "Database connection failed" }, { status: 500 });
+        console.error("Workspace API proxy error:", error);
+
+        return NextResponse.json(
+            {
+                success: false,
+                message: "Unable to communicate with the backend.",
+            },
+            { status: 502 }
+        );
     }
 }
 
+export async function GET(request: Request) {
+    return proxyRequest(request, "GET");
+}
+
 export async function POST(request: Request) {
-    try {
-        await dbConnect();
-        const body = await request.json();
-        const workspace = await Workspace.create(body);
-        return NextResponse.json({ success: true, data: workspace }, { status: 201 });
-    } catch (error: any) {
-        return NextResponse.json({ success: false, error: error.message }, { status: 400 });
-    }
+    return proxyRequest(request, "POST");
 }

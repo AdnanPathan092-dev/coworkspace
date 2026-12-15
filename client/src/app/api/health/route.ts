@@ -1,19 +1,36 @@
+
 import { NextResponse } from "next/server";
-import dbConnect from "@/lib/db";
 
 export async function GET() {
     try {
-        await dbConnect();
-        return NextResponse.json({
-            success: true,
-            message: "MongoDB connected successfully!",
-            timestamp: new Date().toISOString()
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+        if (!apiUrl) {
+            return NextResponse.json(
+                { success: false, message: "Backend API URL is missing." },
+                { status: 500 }
+            );
+        }
+
+        const response = await fetch(
+            `${apiUrl.replace(/\/$/, "")}/health`,
+            { cache: "no-store" }
+        );
+
+        const data = await response.json();
+
+        return NextResponse.json(data, {
+            status: response.status
         });
-    } catch (error: any) {
-        return NextResponse.json({
-            success: false,
-            error: "Failed to connect to MongoDB",
-            details: error.message
-        }, { status: 500 });
+    } catch (error) {
+        console.error("Health check failed:", error);
+
+        return NextResponse.json(
+            {
+                success: false,
+                message: "Unable to reach the backend server."
+            },
+            { status: 502 }
+        );
     }
 }

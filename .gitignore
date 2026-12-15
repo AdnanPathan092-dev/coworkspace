@@ -1,0 +1,32 @@
+
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+secrets.txt
+
+# Build output
+.next/
+dist/
+build/
+coverage/
+out/
+
+# Private database backups
+**/backups/
+*.ejson
+*.bson
+
+# IDE and OS files
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Logs and archives
+*.log
+*.rar
